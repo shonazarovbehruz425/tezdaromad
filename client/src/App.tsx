@@ -11,11 +11,6 @@ export function App() {
     window.location.pathname.startsWith('/admin') ? 'admin' : 'main'
   );
 
-  const goAdmin = () => {
-    window.history.pushState({}, '', '/admin');
-    setView('admin');
-  };
-
   const goMain = () => {
     window.history.pushState({}, '', '/');
     setView('main');
@@ -39,7 +34,6 @@ export function App() {
   return (
     <LandingAuth
       onAuthenticated={(token) => setUserToken(token)}
-      onGoAdmin={goAdmin}
     />
   );
 }

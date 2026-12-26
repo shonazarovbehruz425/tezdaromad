@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   Send,
-  Shield,
   CheckCircle2,
   AlertCircle,
   Loader2,
@@ -11,7 +10,6 @@ import { apiRequest, formatUzs } from '../lib/api';
 
 interface LandingAuthProps {
   onAuthenticated: (token: string) => void;
-  onGoAdmin: () => void;
 }
 
 const LEVELS = [
@@ -24,7 +22,6 @@ const LEVELS = [
 
 export const LandingAuth: React.FC<LandingAuthProps> = ({
   onAuthenticated,
-  onGoAdmin,
 }) => {
   const [mode, setMode] = useState<'register' | 'login'>('register');
   const [referralCode, setReferralCode] = useState('');
@@ -123,13 +120,6 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({
             </div>
             <span className="font-bold tracking-tight text-white">TezVaHalolDaromad</span>
           </div>
-
-          <button
-            onClick={onGoAdmin}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition"
-          >
-            <Shield className="w-3.5 h-3.5" /> Admin
-          </button>
         </div>
       </header>
 
