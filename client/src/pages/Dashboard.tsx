@@ -3,15 +3,11 @@ import {
   Copy,
   Check,
   LogOut,
-  Users,
-  Wallet,
-  Award,
   ArrowUpCircle,
   Clock,
   CheckCircle2,
   XCircle,
-  Network,
-  ShieldAlert,
+  CreditCard,
 } from 'lucide-react';
 import { apiRequest, formatUzs } from '../lib/api';
 import { MatrixNode, MatrixTree } from '../components/MatrixTree';
@@ -31,6 +27,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState<string | null>(null);
 
+  // Payout card state
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardHolder, setCardHolder] = useState('');
+  const [cardSaved, setCardSaved] = useState(false);
+
   // Order modal state
   const [buyLevel, setBuyLevel] = useState<any>(null);
   const [paymentNote, setPaymentNote] = useState('');
@@ -45,6 +46,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       ]);
       setData(dash);
       setMatrix(mat);
+      setCardNumber(dash.user.payout_card || '');
+      setCardHolder(dash.user.payout_card_holder || '');
       setError('');
     } catch (err: any) {
       setError(err.message);
@@ -63,7 +66,24 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   const copyText = (text: string, key: string) => {
     navigator.clipboard.writeText(text);
     setCopied(key);
-    setTimeout(() => setCopied(null), 2000);
+    setTimeout(() => setCopied(null), 1800);
+  };
+
+  const handleSaveCard = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setCardSaved(false);
+    try {
+      await apiRequest('/api/user/payout-card', {
+        method: 'PUT',
+        tokenType: 'user',
+        body: JSON.stringify({ payout_card: cardNumber, payout_card_holder: cardHolder }),
+      });
+      setCardSaved(true);
+      setTimeout(() => setCardSaved(false), 2000);
+    } catch (err: any) {
+      setError(err.message);
+    }
   };
 
   const handleOrderSubmit = async (e: React.FormEvent) => {
@@ -75,10 +95,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       await apiRequest('/api/user/orders', {
         method: 'POST',
         tokenType: 'user',
-        body: JSON.stringify({
-          targetLevel: buyLevel.level,
-          paymentNote,
-        }),
+        body: JSON.stringify({ targetLevel: buyLevel.level, paymentNote }),
       });
       setBuyLevel(null);
       setPaymentNote('');
@@ -92,137 +109,146 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
 
   if (loading && !data) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400">
-        Kabinet yuklanmoqda...
+      <div className="min-h-screen bg-[#090d16] flex items-center justify-center text-sm text-slate-400">
+        Yuklanmoqda...
       </div>
     );
   }
 
   if (!data) return null;
 
-  const { user, directCurator, directPartners, levelTargets, orders, payouts, settings, inviteLinks, matrixSummary } = data;
+  const { user, directPartners, levelTargets, orders, payouts, settings, inviteLinks, matrixSummary } = data;
   const hasPendingOrder = orders.some((o: any) => o.status === 'pending');
 
+  const getRecipientCard = (item: any) => {
+    if (item.recipient.payout_card) {
+      return {
+        number: item.recipient.payout_card,
+        holder: item.recipient.payout_card_holder || item.recipient.full_name,
+      };
+    }
+    return {
+      number: settings.payment_card_number || '8600 0000 0000 0000',
+      holder: settings.payment_card_holder || 'BOSH ADMIN',
+    };
+  };
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-950/90 sticky top-0 z-20 backdrop-blur">
-        <div className="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between">
+    <div className="min-h-screen bg-[#090d16] text-slate-100">
+      <header className="border-b border-white/5 bg-[#090d16]/90 sticky top-0 z-20 backdrop-blur">
+        <div className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 font-extrabold flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs flex items-center justify-center">
               3×5
             </div>
             <div>
-              <div className="font-bold text-white text-sm sm:text-base">{user.full_name}</div>
-              <div className="text-xs text-slate-400">
-                {user.phone} • Kod: <span className="font-mono text-emerald-400">{user.referral_code}</span>
+              <div className="font-bold text-white text-sm">{user.full_name}</div>
+              <div className="text-[11px] text-slate-400 font-mono">
+                {user.phone} • {user.referral_code}
               </div>
             </div>
           </div>
           <button
             onClick={onLogout}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition"
           >
             <LogOut className="w-3.5 h-3.5" /> Chiqish
           </button>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+      <main className="max-w-5xl mx-auto px-5 py-7 space-y-6">
         {error && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+          <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-xs text-rose-300">
             {error}
           </div>
         )}
 
-        {/* KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Joriy daraja</span>
-              <Award className="w-4 h-4 text-emerald-400" />
-            </div>
-            <div className="mt-2 text-2xl font-extrabold text-white">{user.current_level} / 5</div>
-            <p className="text-[11px] text-slate-400 mt-1">
-              {user.current_level === 0 ? 'Hali 1-daraja olinmagan' : 'Faol ishtirokchi'}
-            </p>
+        {/* 4 Clean KPIs */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4">
+            <div className="text-xs text-slate-400">Daraja</div>
+            <div className="mt-1.5 text-2xl font-extrabold text-white">{user.current_level} / 5</div>
           </div>
-
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>1-qator hamkorlar</span>
-              <Users className="w-4 h-4 text-sky-400" />
-            </div>
-            <div className="mt-2 text-2xl font-extrabold text-white">{user.direct_count} / 3</div>
-            <p className="text-[11px] text-slate-400 mt-1">
-              Bo'sh joy: {Math.max(0, 3 - user.direct_count)} ta
-            </p>
+          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4">
+            <div className="text-xs text-slate-400">1-qator</div>
+            <div className="mt-1.5 text-2xl font-extrabold text-white">{user.direct_count} / 3</div>
           </div>
-
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Jami jamoa (5 pog'ona)</span>
-              <Network className="w-4 h-4 text-purple-400" />
+          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4">
+            <div className="text-xs text-slate-400">Jamoa</div>
+            <div className="mt-1.5 text-2xl font-extrabold text-white">
+              {matrixSummary.totalTeam} <span className="text-xs font-normal text-slate-500">/ 363</span>
             </div>
-            <div className="mt-2 text-2xl font-extrabold text-white">
-              {matrixSummary.totalTeam} <span className="text-sm font-normal text-slate-500">/ 363</span>
-            </div>
-            <p className="text-[11px] text-slate-400 mt-1">
-              Kurator: {directCurator ? directCurator.full_name : 'Bosh Admin'}
-            </p>
           </div>
-
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Jami daromad</span>
-              <Wallet className="w-4 h-4 text-amber-400" />
-            </div>
-            <div className="mt-2 text-xl sm:text-2xl font-extrabold text-emerald-400">
+          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4">
+            <div className="text-xs text-slate-400">Daromad</div>
+            <div className="mt-1.5 text-xl font-extrabold text-emerald-400 tabular-nums">
               {formatUzs(user.total_earned)}
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">
-              Xarajat: {formatUzs(user.total_spent)}
-            </p>
           </div>
         </div>
 
-        {/* Referral Invite Box */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h3 className="font-bold text-white text-sm sm:text-base">
-              Taklif havolalaringiz (1-qator cheklovi: {user.direct_count}/3)
-            </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              {user.direct_count >= 3
-                ? "Sizning 1-qatoringizdagi 3 ta joy to'lgan. Yangi hamkorlar qo'shish uchun pastki qator a'zolarining kodidan foydalaning."
-                : `Yana ${3 - user.direct_count} nafar hamkorni to'g'ridan-to'g'ri 1-qatoringizga taklif qilishingiz mumkin.`}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {inviteLinks.telegram && (
+        {/* Invite + Payout Card Row */}
+        <div className="grid md:grid-cols-2 gap-3">
+          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-xs text-slate-400">Taklif kodingiz ({user.direct_count}/3)</div>
+              <div className="font-mono font-bold text-white text-sm mt-0.5">{user.referral_code}</div>
+            </div>
+            <div className="flex gap-2 shrink-0">
+              {inviteLinks.telegram && (
+                <button
+                  onClick={() => copyText(inviteLinks.telegram, 'tg')}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 transition"
+                >
+                  {copied === 'tg' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  Bot havola
+                </button>
+              )}
               <button
-                onClick={() => copyText(inviteLinks.telegram, 'tg')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/20 border border-sky-500/30 px-3.5 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/30 transition"
+                onClick={() => copyText(user.referral_code, 'code')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10 transition"
               >
-                {copied === 'tg' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                Telegram havolani nusxalash
+                {copied === 'code' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                Kod
               </button>
-            )}
-            <button
-              onClick={() => copyText(user.referral_code, 'code')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition font-mono"
-            >
-              {copied === 'code' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              {user.referral_code}
-            </button>
+            </div>
           </div>
+
+          <form
+            onSubmit={handleSaveCard}
+            className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 flex items-center gap-2"
+          >
+            <CreditCard className="w-4 h-4 text-emerald-400 shrink-0" />
+            <input
+              type="text"
+              value={cardNumber}
+              onChange={(e) => setCardNumber(e.target.value)}
+              placeholder="Kartangiz: 8600 ...."
+              className="flex-1 min-w-0 rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-xs text-white font-mono focus:border-emerald-500 focus:outline-none"
+            />
+            <input
+              type="text"
+              value={cardHolder}
+              onChange={(e) => setCardHolder(e.target.value)}
+              placeholder="Ism"
+              className="w-24 rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 shrink-0"
+            >
+              {cardSaved ? '✓' : 'Saqlash'}
+            </button>
+          </form>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="flex gap-2 border-b border-slate-800 pb-2">
+        {/* Tabs */}
+        <div className="flex gap-1.5 border-b border-white/5 pb-2">
           {[
-            { id: 'levels', label: 'Darajalar & To‘lov' },
-            { id: 'matrix', label: '3×5 Matritsa Daraxti' },
-            { id: 'payouts', label: 'Daromadlar & Buyurtmalar' },
+            { id: 'levels', label: 'Darajalar' },
+            { id: 'matrix', label: 'Matritsa (3×5)' },
+            { id: 'payouts', label: 'Tarix' },
           ].map((t) => (
             <button
               key={t.id}
@@ -230,7 +256,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
                 tab === t.id
                   ? 'bg-emerald-500 text-slate-950'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               {t.label}
@@ -239,8 +265,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         </div>
 
         {tab === 'levels' && (
-          <div className="space-y-4">
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="space-y-5">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {levelTargets.map((item: any) => {
                 const isOwned = user.current_level >= item.level;
                 const isNext = user.current_level + 1 === item.level;
@@ -249,35 +275,26 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                     key={item.level}
                     className={`rounded-2xl border p-5 flex flex-col justify-between gap-4 ${
                       isOwned
-                        ? 'border-emerald-500/40 bg-emerald-500/5'
+                        ? 'border-emerald-500/30 bg-emerald-500/5'
                         : isNext
-                        ? 'border-amber-500/50 bg-slate-900'
-                        : 'border-slate-800 bg-slate-900/50 opacity-75'
+                        ? 'border-amber-400/40 bg-[#0f1623]'
+                        : 'border-white/5 bg-[#0f1623]/50 opacity-60'
                     }`}
                   >
                     <div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                          {item.name}
-                        </span>
-                        {isOwned && (
-                          <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                            Sotib olingan
-                          </span>
-                        )}
+                      <div className="flex items-center justify-between text-xs text-slate-400">
+                        <span>{item.level}-daraja</span>
+                        {isOwned && <span className="text-emerald-400 font-semibold">Faol</span>}
                       </div>
-                      <div className="mt-2 text-2xl font-extrabold text-white">
+                      <div className="mt-1.5 text-xl font-extrabold text-white tabular-nums">
                         {formatUzs(item.priceUzs)}
                       </div>
-                      <div className="mt-3 rounded-xl bg-slate-950/70 border border-slate-800 p-3 text-xs space-y-1">
-                        <div className="text-slate-400">To'lov oluvchi kurator ({item.level}-pog'ona):</div>
-                        <div className="font-semibold text-white">
+                      <div className="mt-2.5 text-xs text-slate-400">
+                        Kurator:{' '}
+                        <span className="text-slate-200 font-medium">
                           {item.recipient.full_name}
-                          {item.routedToAdmin && (
-                            <span className="ml-1.5 text-[11px] text-amber-400">(Bosh Admin)</span>
-                          )}
-                        </div>
-                        <div className="text-slate-400 font-mono">{item.recipient.phone}</div>
+                          {item.routedToAdmin ? ' (Admin)' : ''}
+                        </span>
                       </div>
                     </div>
 
@@ -285,50 +302,44 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                       <button
                         disabled={hasPendingOrder}
                         onClick={() => setBuyLevel(item)}
-                        className="w-full rounded-xl bg-emerald-500 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 transition flex items-center justify-center gap-1.5"
+                        className="w-full rounded-xl bg-emerald-500 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 transition flex items-center justify-center gap-1.5"
                       >
                         <ArrowUpCircle className="w-4 h-4" />
-                        {hasPendingOrder ? 'Tasdiqlash kutilmoqda...' : `${item.level}-darajani sotib olish`}
+                        {hasPendingOrder ? 'Kutilmoqda...' : 'Sotib olish'}
                       </button>
                     ) : isOwned ? (
-                      <div className="text-xs text-emerald-400 font-medium flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4" /> Faollashtirilgan
+                      <div className="text-xs text-emerald-400 flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Ochilgan
                       </div>
                     ) : (
-                      <div className="text-xs text-slate-500">
-                        Avval {item.level - 1}-darajani sotib oling
-                      </div>
+                      <div className="text-xs text-slate-500">Yopiq</div>
                     )}
                   </div>
                 );
               })}
             </div>
 
-            {/* Direct 1st line partners */}
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <h3 className="font-bold text-white text-sm mb-3">
-                1-qator hamkorlaringiz ({directPartners.length} / 3)
-              </h3>
-              {directPartners.length === 0 ? (
-                <p className="text-xs text-slate-400">Hozircha 1-qatoringizda hamkorlar yo'q.</p>
-              ) : (
-                <div className="grid sm:grid-cols-3 gap-3">
+            {directPartners.length > 0 && (
+              <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4">
+                <div className="text-xs font-semibold text-slate-400 mb-3">
+                  1-qator hamkorlar ({directPartners.length}/3)
+                </div>
+                <div className="grid sm:grid-cols-3 gap-2.5">
                   {directPartners.map((p: any) => (
                     <div
                       key={p.id}
-                      className="rounded-xl border border-slate-800 bg-slate-950 p-3.5 text-xs space-y-1"
+                      className="rounded-xl border border-white/5 bg-black/25 p-3 text-xs flex items-center justify-between"
                     >
-                      <div className="font-semibold text-white">{p.full_name}</div>
-                      <div className="text-slate-400 font-mono">{p.phone}</div>
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-emerald-400 font-semibold">{p.current_level}-daraja</span>
-                        <span className="text-slate-400">1-qator: {p.direct_count}/3</span>
+                      <div>
+                        <div className="font-semibold text-white">{p.full_name}</div>
+                        <div className="text-slate-400 font-mono text-[11px]">{p.phone}</div>
                       </div>
+                      <span className="text-emerald-400 font-semibold">{p.current_level}-d</span>
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -337,73 +348,63 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         )}
 
         {tab === 'payouts' && (
-          <div className="grid lg:grid-cols-2 gap-5">
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <h3 className="font-bold text-white text-sm mb-3">Mening buyurtmalarim</h3>
+          <div className="grid lg:grid-cols-2 gap-4">
+            <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 space-y-2.5">
+              <div className="text-xs font-semibold text-slate-400">Buyurtmalar</div>
               {orders.length === 0 ? (
-                <p className="text-xs text-slate-400">Buyurtmalar mavjud emas.</p>
+                <p className="text-xs text-slate-500">Bo‘sh</p>
               ) : (
-                <div className="space-y-2.5">
-                  {orders.map((o: any) => (
-                    <div
-                      key={o.id}
-                      className="rounded-xl border border-slate-800 bg-slate-950 p-3.5 flex items-center justify-between text-xs"
-                    >
-                      <div>
-                        <div className="font-semibold text-white">
-                          {o.target_level}-daraja • {formatUzs(o.amount_uzs)}
-                        </div>
-                        <div className="text-slate-400">
-                          Oluvchi: {o.recipient_name} {o.routed_to_admin ? '(Bosh Admin)' : ''}
-                        </div>
+                orders.map((o: any) => (
+                  <div
+                    key={o.id}
+                    className="rounded-xl border border-white/5 bg-black/25 p-3 flex items-center justify-between text-xs"
+                  >
+                    <div>
+                      <div className="font-semibold text-white">
+                        {o.target_level}-daraja • {formatUzs(o.amount_uzs)}
                       </div>
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${
-                          o.status === 'approved'
-                            ? 'bg-emerald-500/20 text-emerald-300'
-                            : o.status === 'rejected'
-                            ? 'bg-rose-500/20 text-rose-300'
-                            : 'bg-amber-500/20 text-amber-300'
-                        }`}
-                      >
-                        {o.status === 'approved' && <CheckCircle2 className="w-3.5 h-3.5" />}
-                        {o.status === 'rejected' && <XCircle className="w-3.5 h-3.5" />}
-                        {o.status === 'pending' && <Clock className="w-3.5 h-3.5" />}
-                        {o.status === 'approved'
-                          ? 'Tasdiqlangan'
-                          : o.status === 'rejected'
-                          ? 'Rad etilgan'
-                          : 'Kutilmoqda'}
-                      </span>
+                      <div className="text-slate-400">{o.recipient_name}</div>
                     </div>
-                  ))}
-                </div>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${
+                        o.status === 'approved'
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : o.status === 'rejected'
+                          ? 'bg-rose-500/20 text-rose-300'
+                          : 'bg-amber-500/20 text-amber-300'
+                      }`}
+                    >
+                      {o.status === 'approved' && <CheckCircle2 className="w-3 h-3" />}
+                      {o.status === 'rejected' && <XCircle className="w-3 h-3" />}
+                      {o.status === 'pending' && <Clock className="w-3 h-3" />}
+                      {o.status === 'approved'
+                        ? 'Tasdiqlandi'
+                        : o.status === 'rejected'
+                        ? 'Rad etildi'
+                        : 'Kutilmoqda'}
+                    </span>
+                  </div>
+                ))
               )}
             </div>
 
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <h3 className="font-bold text-white text-sm mb-3">Mengacha kelgan to'lovlar</h3>
+            <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 space-y-2.5">
+              <div className="text-xs font-semibold text-slate-400">Tushumlar</div>
               {payouts.length === 0 ? (
-                <p className="text-xs text-slate-400">Hozircha kiruvchi to'lovlar yo'q.</p>
+                <p className="text-xs text-slate-500">Bo‘sh</p>
               ) : (
-                <div className="space-y-2.5">
-                  {payouts.map((t: any) => (
-                    <div
-                      key={t.id}
-                      className="rounded-xl border border-slate-800 bg-slate-950 p-3.5 flex items-center justify-between text-xs"
-                    >
-                      <div>
-                        <div className="font-semibold text-white">
-                          {t.from_name} ({t.from_code})
-                        </div>
-                        <div className="text-slate-400">{t.level}-daraja to'lovi</div>
-                      </div>
-                      <span className="font-bold text-emerald-400">
-                        +{formatUzs(t.amount_uzs)}
-                      </span>
+                payouts.map((t: any) => (
+                  <div
+                    key={t.id}
+                    className="rounded-xl border border-white/5 bg-black/25 p-3 flex items-center justify-between text-xs"
+                  >
+                    <div>
+                      <div className="font-semibold text-white">{t.from_name}</div>
+                      <div className="text-slate-400">{t.level}-daraja</div>
                     </div>
-                  ))}
-                </div>
+                    <span className="font-bold text-emerald-400">+{formatUzs(t.amount_uzs)}</span>
+                  </div>
+                ))
               )}
             </div>
           </div>
@@ -413,61 +414,50 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       {/* Level Purchase Modal */}
       {buyLevel && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-md w-full rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4">
-            <h3 className="text-lg font-bold text-white">
-              {buyLevel.level}-darajani sotib olish
-            </h3>
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs space-y-2">
-              <div className="flex justify-between">
-                <span className="text-slate-400">Summa:</span>
-                <span className="font-bold text-emerald-400">{formatUzs(buyLevel.priceUzs)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Oluvchi kurator:</span>
-                <span className="font-semibold text-white">
-                  {buyLevel.recipient.full_name}
-                  {buyLevel.routedToAdmin ? ' (Bosh Admin)' : ''}
-                </span>
-              </div>
-              <div className="pt-2 border-t border-slate-800 space-y-1">
-                <div className="text-slate-400">To'lov kartasi:</div>
-                <div className="font-mono text-sm font-bold text-white">
-                  {settings.payment_card_number || '8600 0000 0000 0000'}
-                </div>
-                <div className="text-slate-300">{settings.payment_card_holder || 'BOSH ADMIN'}</div>
-                <p className="text-slate-400 pt-1">{settings.payment_instructions}</p>
-              </div>
+          <div className="max-w-sm w-full rounded-2xl border border-white/10 bg-[#0f1623] p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-white">{buyLevel.level}-daraja to‘lovi</h3>
+              <span className="font-bold text-emerald-400 text-sm">
+                {formatUzs(buyLevel.priceUzs)}
+              </span>
             </div>
 
-            <form onSubmit={handleOrderSubmit} className="space-y-3">
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  To'lov cheki / izoh (karta oxirgi 4 raqami yoki vaqti)
-                </label>
-                <input
-                  type="text"
-                  value={paymentNote}
-                  onChange={(e) => setPaymentNote(e.target.value)}
-                  placeholder="Masalan: 8600**1234 dan 19:25 da o'tkazdim"
-                  required
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
-                />
-              </div>
+            {(() => {
+              const card = getRecipientCard(buyLevel);
+              return (
+                <div className="rounded-xl border border-white/10 bg-black/30 p-3.5 text-xs space-y-1.5">
+                  <div className="text-slate-400">
+                    Oluvchi: <span className="text-white font-semibold">{buyLevel.recipient.full_name}</span>
+                  </div>
+                  <div className="font-mono text-sm font-bold text-white">{card.number}</div>
+                  <div className="text-slate-400">{card.holder}</div>
+                </div>
+              );
+            })()}
 
-              <div className="flex gap-2 pt-2">
+            <form onSubmit={handleOrderSubmit} className="space-y-3">
+              <input
+                type="text"
+                value={paymentNote}
+                onChange={(e) => setPaymentNote(e.target.value)}
+                placeholder="Chek izohi (karta oxirgi 4 raqami)"
+                required
+                className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
+              />
+              <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setBuyLevel(null)}
-                  className="flex-1 rounded-xl border border-slate-700 py-2.5 text-sm font-semibold text-slate-300 hover:bg-slate-800"
+                  className="flex-1 rounded-xl border border-white/10 py-2.5 text-xs font-semibold text-slate-300 hover:bg-white/5"
                 >
                   Bekor qilish
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 rounded-xl bg-emerald-500 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                  className="flex-1 rounded-xl bg-emerald-500 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
                 >
-                  {submitting ? 'Yuborilmoqda...' : 'Buyurtma yuborish'}
+                  {submitting ? 'Yuborilmoqda...' : 'Yuborish'}
                 </button>
               </div>
             </form>

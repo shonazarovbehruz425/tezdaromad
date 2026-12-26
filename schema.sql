@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS users (
   telegram_username VARCHAR(64),
   full_name VARCHAR(120) NOT NULL,
   phone VARCHAR(32) NOT NULL UNIQUE,
+  payout_card VARCHAR(32) NOT NULL DEFAULT '',
+  payout_card_holder VARCHAR(120) NOT NULL DEFAULT '',
   referral_code VARCHAR(24) NOT NULL UNIQUE,
   curator_id BIGINT REFERENCES users(id) ON DELETE RESTRICT,
   direct_count SMALLINT NOT NULL DEFAULT 0 CHECK (direct_count >= 0 AND direct_count <= 3),
@@ -92,7 +94,16 @@ CREATE TABLE IF NOT EXISTS telegram_auth_sessions (
   expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '15 minutes')
 );
 
--- 6. Platform settings (payment card, instructions, etc.)
+-- 6. Bot pending contact registrations (survives server restarts)
+CREATE TABLE IF NOT EXISTS bot_pending_registrations (
+  telegram_id BIGINT PRIMARY KEY,
+  referral_code VARCHAR(24) NOT NULL,
+  session_token VARCHAR(64),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 minutes')
+);
+
+-- 7. Platform settings (payment card, instructions, etc.)
 CREATE TABLE IF NOT EXISTS settings (
   key VARCHAR(64) PRIMARY KEY,
   value TEXT NOT NULL,

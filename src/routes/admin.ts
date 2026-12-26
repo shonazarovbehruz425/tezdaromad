@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { pool } from '../db/pool';
 import { config } from '../config';
 import { requireAdmin, signAdminToken } from '../middleware/auth';
+import { createRateLimiter } from '../middleware/rateLimit';
 import {
   approveLevelOrder,
   getMatrixSubtree,
@@ -11,10 +12,12 @@ import { notifyTelegramUser } from '../bot/telegramBot';
 
 const router = Router();
 
+const loginLimiter = createRateLimiter(10, 15 * 60 * 1000);
+
 /**
  * Admin password login
  */
-router.post('/login', (req, res) => {
+router.post('/login', loginLimiter, (req, res) => {
   const password = String(req.body?.password || '');
   if (!password || password !== config.adminPassword) {
     res.status(401).json({ error: 'Admin paroli noto‘g‘ri.' });

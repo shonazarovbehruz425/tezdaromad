@@ -61,11 +61,24 @@ async function bootstrap() {
   }
 
   // Start Telegram Bot
-  await startTelegramBot();
+  const bot = await startTelegramBot();
 
-  app.listen(config.port, '0.0.0.0', () => {
+  const server = app.listen(config.port, '0.0.0.0', () => {
     console.log(`[Server] Matrix 3x5 MLM listening on port ${config.port}`);
   });
+
+  const shutdown = async (signal: string) => {
+    console.log(`[Server] ${signal} received, shutting down gracefully...`);
+    server.close();
+    if (bot) {
+      await bot.stop().catch(() => {});
+    }
+    await pool.end().catch(() => {});
+    process.exit(0);
+  };
+
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+  process.on('SIGINT', () => void shutdown('SIGINT'));
 }
 
 bootstrap().catch((err) => {

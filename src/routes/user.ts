@@ -60,6 +60,8 @@ router.get('/dashboard', async (req: AuthedRequest, res) => {
             id: resolution.recipient.id,
             full_name: resolution.recipient.full_name,
             phone: resolution.recipient.phone,
+            payout_card: resolution.recipient.payout_card,
+            payout_card_holder: resolution.recipient.payout_card_holder,
             is_root_admin: resolution.recipient.is_root_admin,
           },
           routedToAdmin: resolution.routedToAdmin,
@@ -135,6 +137,28 @@ router.get('/matrix', async (req: AuthedRequest, res) => {
   try {
     const subtree = await getMatrixSubtree(req.auth!.userId!, 5);
     res.json(subtree);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * Update user's own payout card
+ */
+router.put('/payout-card', async (req: AuthedRequest, res) => {
+  try {
+    const card = String(req.body?.payout_card || '').trim();
+    const holder = String(req.body?.payout_card_holder || '').trim();
+    if (card.length < 8 || card.length > 32) {
+      res.status(400).json({ error: "Karta raqami noto'g'ri." });
+      return;
+    }
+    const { rows } = await pool.query<UserRow>(
+      `UPDATE users SET payout_card = $2, payout_card_holder = $3, updated_at = NOW()
+       WHERE id = $1 RETURNING payout_card, payout_card_holder`,
+      [req.auth!.userId!, card, holder]
+    );
+    res.json({ success: true, ...rows[0] });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

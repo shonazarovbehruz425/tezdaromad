@@ -26,6 +26,8 @@ export interface UserRow {
   telegram_username: string | null;
   full_name: string;
   phone: string;
+  payout_card: string;
+  payout_card_holder: string;
   referral_code: string;
   curator_id: string | null;
   direct_count: number;

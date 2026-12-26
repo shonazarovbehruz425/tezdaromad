@@ -4,14 +4,6 @@ import { pool } from '../db/pool';
 import { signUserToken } from '../middleware/auth';
 import { MATRIX_WIDTH, UserRow, registerUserWithReferral } from '../services/mlm';
 
-interface PendingRegistration {
-  referralCode: string;
-  sessionToken?: string;
-  createdAt: number;
-}
-
-const pendingRegistrations = new Map<string, PendingRegistration>();
-
 let botInstance: Bot | null = null;
 
 export function getBot(): Bot | null {
@@ -154,11 +146,15 @@ export async function startTelegramBot(): Promise<Bot | null> {
       return;
     }
 
-    pendingRegistrations.set(tgId, {
-      referralCode: inviter.referral_code,
-      sessionToken,
-      createdAt: Date.now(),
-    });
+    await pool.query(
+      `INSERT INTO bot_pending_registrations (telegram_id, referral_code, session_token, expires_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '30 minutes')
+       ON CONFLICT (telegram_id) DO UPDATE SET
+         referral_code = EXCLUDED.referral_code,
+         session_token = EXCLUDED.session_token,
+         expires_at = EXCLUDED.expires_at`,
+      [tgId, inviter.referral_code, sessionToken || null]
+    );
 
     const contactKeyboard = new Keyboard()
       .requestContact('📱 Telefon raqamni yuborish')
@@ -186,7 +182,15 @@ export async function startTelegramBot(): Promise<Bot | null> {
       return;
     }
 
-    const pending = pendingRegistrations.get(tgId);
+    const pendingRes = await pool.query<{
+      referral_code: string;
+      session_token: string | null;
+    }>(
+      `SELECT referral_code, session_token FROM bot_pending_registrations
+       WHERE telegram_id = $1 AND expires_at > NOW() LIMIT 1`,
+      [tgId]
+    );
+    const pending = pendingRes.rows[0];
     if (!pending) {
       await ctx.reply(
         "⛔ Ro'yxatdan o'tish sessiyasi topilmadi. Taklif havolasi orqali qayta /start bosing.",
@@ -210,18 +214,18 @@ export async function startTelegramBot(): Promise<Bot | null> {
         telegramUsername: tgUser.username || null,
         fullName,
         phone,
-        inviterReferralCode: pending.referralCode,
+        inviterReferralCode: pending.referral_code,
       });
 
-      pendingRegistrations.delete(tgId);
+      await pool.query('DELETE FROM bot_pending_registrations WHERE telegram_id = $1', [tgId]);
 
-      if (pending.sessionToken) {
+      if (pending.session_token) {
         const jwtToken = signUserToken(user.id, user.is_root_admin);
         await pool.query(
           `UPDATE telegram_auth_sessions
            SET status = 'completed', user_id = $2, jwt_token = $3
            WHERE token = $1`,
-          [pending.sessionToken, user.id, jwtToken]
+          [pending.session_token, user.id, jwtToken]
         );
       }
 
@@ -234,7 +238,7 @@ export async function startTelegramBot(): Promise<Bot | null> {
           `📱 Telefon: ${user.phone}\n` +
           `🔗 Shaxsiy taklif kodingiz: \`${user.referral_code}\`\n` +
           `📨 Do'stlaringizni taklif qilish havolasi (maksimum 3 kishi):\n${inviteLink}\n\n` +
-          (pending.sessionToken
+          (pending.session_token
             ? "✅ Endi saytga qaytishingiz mumkin — shaxsiy kabinetingiz avtomatik ochiladi!"
             : config.appUrl
             ? `🌐 Shaxsiy kabinetga kirish: ${config.appUrl}`
@@ -245,7 +249,7 @@ export async function startTelegramBot(): Promise<Bot | null> {
         }
       );
     } catch (err: any) {
-      pendingRegistrations.delete(tgId);
+      await pool.query('DELETE FROM bot_pending_registrations WHERE telegram_id = $1', [tgId]);
       await ctx.reply(`❌ Xatolik: ${err.message}`, {
         reply_markup: { remove_keyboard: true },
       });

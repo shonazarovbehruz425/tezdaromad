@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { pool } from '../db/pool';
 import { config } from '../config';
 import { AuthedRequest, requireUser } from '../middleware/auth';
+import { createRateLimiter } from '../middleware/rateLimit';
 import { MATRIX_WIDTH, UserRow } from '../services/mlm';
 
 const router = Router();
@@ -64,7 +65,9 @@ router.get('/referral/:code', async (req, res) => {
  * Create a web<->telegram auth session so user can click a deep link into Telegram Bot
  * and the web page automatically logs them in once they finish in Telegram.
  */
-router.post('/telegram/session', async (req, res) => {
+const sessionLimiter = createRateLimiter(20, 5 * 60 * 1000);
+
+router.post('/telegram/session', sessionLimiter, async (req, res) => {
   try {
     const action = req.body?.action === 'register' ? 'register' : 'login';
     const referralCode = (req.body?.referralCode || '').trim().toUpperCase() || null;
