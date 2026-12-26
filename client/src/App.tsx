@@ -11,6 +11,25 @@ export function App() {
   const [view, setView] = useState<'checking' | 'main' | 'admin'>('checking');
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const magicAuth = params.get('auth');
+    if (magicAuth) {
+      apiRequest<{ jwtToken: string }>(
+        `/api/auth/telegram/magic/${encodeURIComponent(magicAuth)}`
+      )
+        .then((res) => {
+          localStorage.setItem('mlm_user_token', res.jwtToken);
+          setUserToken(res.jwtToken);
+          window.history.replaceState({}, '', '/');
+          setView('main');
+        })
+        .catch(() => {
+          window.history.replaceState({}, '', '/');
+          setView('main');
+        });
+      return;
+    }
+
     const pathname = window.location.pathname.replace(/^\/+|\/+$/g, '');
     if (!pathname) {
       setView('main');

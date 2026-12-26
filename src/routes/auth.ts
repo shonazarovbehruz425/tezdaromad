@@ -166,6 +166,27 @@ router.get('/telegram/session/:token', async (req, res) => {
 });
 
 /**
+ * Exchange a one-time magic auth token from Telegram inline button for a JWT
+ */
+router.get('/telegram/magic/:token', async (req, res) => {
+  const { token } = req.params;
+  const { rows } = await pool.query(
+    `UPDATE telegram_auth_sessions
+     SET status = 'expired'
+     WHERE token = $1 AND status = 'completed' AND expires_at > NOW() AND jwt_token IS NOT NULL
+     RETURNING jwt_token`,
+    [token]
+  );
+
+  if (rows.length === 0) {
+    res.status(401).json({ error: 'Kirish havolasi eskirgan yoki allaqachon ishlatilgan.' });
+    return;
+  }
+
+  res.json({ jwtToken: rows[0].jwt_token });
+});
+
+/**
  * Current authenticated user profile
  */
 router.get('/me', requireUser, async (req: AuthedRequest, res) => {

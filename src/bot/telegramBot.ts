@@ -1,10 +1,30 @@
-import { Bot, Keyboard } from 'grammy';
+import crypto from 'crypto';
+import { Bot, InlineKeyboard, Keyboard } from 'grammy';
 import { config } from '../config';
 import { pool } from '../db/pool';
 import { signUserToken } from '../middleware/auth';
 import { MATRIX_WIDTH, UserRow, registerUserWithReferral } from '../services/mlm';
 
 let botInstance: Bot | null = null;
+
+async function createMagicLoginUrl(user: UserRow): Promise<string | null> {
+  if (!config.appUrl) return null;
+  const magicToken = crypto.randomBytes(12).toString('hex');
+  const jwtToken = signUserToken(user.id, user.is_root_admin);
+  await pool.query(
+    `INSERT INTO telegram_auth_sessions (token, action, user_id, status, jwt_token)
+     VALUES ($1, 'login', $2, 'completed', $3)`,
+    [magicToken, user.id, jwtToken]
+  );
+  return `${config.appUrl}/?auth=${magicToken}`;
+}
+
+function buildLoginReplyMarkup(magicUrl: string | null): InlineKeyboard | undefined {
+  if (magicUrl && magicUrl.startsWith('https://')) {
+    return new InlineKeyboard().url('🌐 Shaxsiy kabinetga kirish', magicUrl);
+  }
+  return undefined;
+}
 
 export function getBot(): Bot | null {
   return botInstance;
@@ -66,16 +86,23 @@ export async function startTelegramBot(): Promise<Bot | null> {
         [token, existingUser.id, jwtToken]
       );
 
+      const magicUrl = await createMagicLoginUrl(existingUser);
+      const inlineKb = buildLoginReplyMarkup(magicUrl);
+
       if (upd.rows.length > 0) {
         await ctx.reply(
           `✅ Assalomu alaykum, ${existingUser.full_name}!\n\n` +
-            `Saytga kirish tasdiqlandi. Brauzerga qaytishingiz mumkin.`
+            `Saytga kirish tasdiqlandi. Quyidagi tugma orqali kabinetga kiring:` +
+            (!inlineKb && magicUrl ? `\n${magicUrl}` : ''),
+          inlineKb ? { reply_markup: inlineKb } : undefined
         );
       } else {
         await ctx.reply(
           `👋 Xush kelibsiz, ${existingUser.full_name}!\n` +
             `Darajangiz: ${existingUser.current_level} | 1-qator: ${existingUser.direct_count}/3\n` +
-            `Taklif kodingiz: ${existingUser.referral_code}`
+            `Taklif kodingiz: ${existingUser.referral_code}` +
+            (!inlineKb && magicUrl ? `\n\n🌐 Kabinetga kirish:\n${magicUrl}` : ''),
+          inlineKb ? { reply_markup: inlineKb } : undefined
         );
       }
       return;
@@ -86,14 +113,20 @@ export async function startTelegramBot(): Promise<Bot | null> {
       const inviteLink = config.appUrl
         ? `${config.appUrl}/?ref=${existingUser.referral_code}`
         : `/?ref=${existingUser.referral_code}`;
+      const magicUrl = await createMagicLoginUrl(existingUser);
+      const inlineKb = buildLoginReplyMarkup(magicUrl);
+
       await ctx.reply(
         `👋 Xush kelibsiz, ${existingUser.full_name}!\n\n` +
           `📊 Darajangiz: ${existingUser.current_level}-daraja\n` +
           `👥 1-qator hamkorlar: ${existingUser.direct_count} / ${MATRIX_WIDTH}\n` +
           `🔗 Taklif kodingiz: \`${existingUser.referral_code}\`\n` +
           `📨 Taklif havolangiz:\n${inviteLink}` +
-          (config.appUrl ? `\n\n🌐 Shaxsiy kabinet: ${config.appUrl}` : ''),
-        { parse_mode: 'Markdown' }
+          (!inlineKb && magicUrl ? `\n\n🌐 Shaxsiy kabinet: ${magicUrl}` : ''),
+        {
+          parse_mode: 'Markdown',
+          ...(inlineKb ? { reply_markup: inlineKb } : {}),
+        }
       );
       return;
     }
@@ -232,22 +265,26 @@ export async function startTelegramBot(): Promise<Bot | null> {
       const inviteLink = config.appUrl
         ? `${config.appUrl}/?ref=${user.referral_code}`
         : `/?ref=${user.referral_code}`;
+      const magicUrl = await createMagicLoginUrl(user);
+      const inlineKb = buildLoginReplyMarkup(magicUrl);
 
       await ctx.reply(
         `🎉 Tabriklaymiz, ${user.full_name}! Siz muvaffaqiyatli ro'yxatdan o'tdingiz!\n\n` +
           `📱 Telefon: ${user.phone}\n` +
           `🔗 Shaxsiy taklif kodingiz: \`${user.referral_code}\`\n` +
-          `📨 Do'stlaringizni taklif qilish havolasi (maksimum 3 kishi):\n${inviteLink}\n\n` +
-          (pending.session_token
-            ? "✅ Endi saytga qaytishingiz mumkin — shaxsiy kabinetingiz avtomatik ochiladi!"
-            : config.appUrl
-            ? `🌐 Shaxsiy kabinetga kirish: ${config.appUrl}`
-            : ''),
+          `📨 Do'stlaringizni taklif qilish havolasi (maksimum 3 kishi):\n${inviteLink}` +
+          (!inlineKb && magicUrl ? `\n\n🌐 Shaxsiy kabinetga kirish:\n${magicUrl}` : ''),
         {
           parse_mode: 'Markdown',
           reply_markup: { remove_keyboard: true },
         }
       );
+
+      if (inlineKb) {
+        await ctx.reply('👇 Quyidagi tugmani bosib shaxsiy kabinetingizga kiring:', {
+          reply_markup: inlineKb,
+        });
+      }
     } catch (err: any) {
       await pool.query('DELETE FROM bot_pending_registrations WHERE telegram_id = $1', [tgId]);
       await ctx.reply(`❌ Xatolik: ${err.message}`, {
