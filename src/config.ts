@@ -12,6 +12,7 @@ export const config = {
   telegramMode: (process.env.TELEGRAM_MODE || 'polling').toLowerCase(),
   jwtSecret: process.env.JWT_SECRET || 'dev-jwt-secret-change-in-production',
   adminPassword: process.env.ADMIN_PASSWORD || 'admin12345',
+  adminPath: (process.env.ADMIN_PATH || 'admin').replace(/^\/+|\/+$/g, '') || 'admin',
   adminTelegramIds: (process.env.ADMIN_TELEGRAM_IDS || '')
     .split(',')
     .map((s) => s.trim())

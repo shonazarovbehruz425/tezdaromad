@@ -19,6 +19,15 @@ router.get('/public-config', async (_req, res) => {
 });
 
 /**
+ * Checks whether the current URL path matches the secret ADMIN_PATH env var
+ * without ever leaking the configured path.
+ */
+router.get('/check-admin-path', (req, res) => {
+  const reqPath = String(req.query.path || '').replace(/^\/+|\/+$/g, '');
+  res.json({ isAdminPath: reqPath === config.adminPath });
+});
+
+/**
  * Validate a referral code before redirecting user to Telegram Bot
  */
 router.get('/referral/:code', async (req, res) => {
