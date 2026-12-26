@@ -103,6 +103,19 @@ CREATE TABLE IF NOT EXISTS bot_pending_registrations (
   expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 minutes')
 );
 
+-- 7. Team join / partner matching requests ("Yangi jamoa topish")
+CREATE TABLE IF NOT EXISTS team_join_requests (
+  id BIGSERIAL PRIMARY KEY,
+  requester_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  target_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  resolved_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_team_req_target ON team_join_requests(target_id, status);
+CREATE INDEX IF NOT EXISTS idx_team_req_requester ON team_join_requests(requester_id, status);
+
 -- 7. Platform settings (payment card, instructions, etc.)
 CREATE TABLE IF NOT EXISTS settings (
   key VARCHAR(64) PRIMARY KEY,

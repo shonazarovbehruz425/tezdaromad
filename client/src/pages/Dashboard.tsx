@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   XCircle,
   CreditCard,
+  UserPlus,
+  MessageCircle,
 } from 'lucide-react';
 import { apiRequest, formatUzs } from '../lib/api';
 import { MatrixNode, MatrixTree } from '../components/MatrixTree';
@@ -32,6 +34,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   const [cardHolder, setCardHolder] = useState('');
   const [cardSaved, setCardSaved] = useState(false);
 
+  // Team requests state ("Yangi jamoa topish")
+  const [teamRequests, setTeamRequests] = useState<{ incoming: any[]; outgoing: any[] }>({
+    incoming: [],
+    outgoing: [],
+  });
+  const [findingTeam, setFindingTeam] = useState(false);
+
   // Order modal state
   const [buyLevel, setBuyLevel] = useState<any>(null);
   const [paymentNote, setPaymentNote] = useState('');
@@ -40,12 +49,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const [dash, mat] = await Promise.all([
+      const [dash, mat, reqs] = await Promise.all([
         apiRequest('/api/user/dashboard', { tokenType: 'user' }),
         apiRequest('/api/user/matrix', { tokenType: 'user' }),
+        apiRequest('/api/user/team-requests', { tokenType: 'user' }),
       ]);
       setData(dash);
       setMatrix(mat);
+      setTeamRequests(reqs);
       setCardNumber(dash.user.payout_card || '');
       setCardHolder(dash.user.payout_card_holder || '');
       setError('');
@@ -81,6 +92,48 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       });
       setCardSaved(true);
       setTimeout(() => setCardSaved(false), 2000);
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleFindTeam = async () => {
+    setFindingTeam(true);
+    setError('');
+    try {
+      await apiRequest('/api/user/team-requests/find', {
+        method: 'POST',
+        tokenType: 'user',
+      });
+      await loadData();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setFindingTeam(false);
+    }
+  };
+
+  const handleAcceptTeamRequest = async (id: string) => {
+    setError('');
+    try {
+      await apiRequest(`/api/user/team-requests/${id}/accept`, {
+        method: 'POST',
+        tokenType: 'user',
+      });
+      await loadData();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleRejectTeamRequest = async (id: string) => {
+    setError('');
+    try {
+      await apiRequest(`/api/user/team-requests/${id}/reject`, {
+        method: 'POST',
+        tokenType: 'user',
+      });
+      await loadData();
     } catch (err: any) {
       setError(err.message);
     }
@@ -349,7 +402,128 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         )}
 
         {tab === 'matrix' && matrix && (
-          <MatrixTree nodes={matrix.nodes} depthCounts={matrix.depthCounts} />
+          <div className="space-y-5">
+            {/* Find New Team Action Bar */}
+            <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-sm font-bold text-white">Yangi jamoa topish</div>
+                <div className="text-xs text-slate-400">
+                  Bo‘sh joyi bor hamkorga so‘rov yuboring va Telegramda bog‘laning
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={findingTeam}
+                onClick={handleFindTeam}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 shrink-0"
+              >
+                <UserPlus className="w-4 h-4" />
+                {findingTeam ? 'Qidirilmoqda...' : 'Yangi jamoa topish'}
+              </button>
+            </div>
+
+            {/* Incoming Requests (People wanting to join me) */}
+            {teamRequests.incoming.filter((r) => r.status === 'pending').length > 0 && (
+              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-2.5">
+                <div className="text-xs font-semibold text-amber-300">
+                  Sizga kelgan jamoa so‘rovlari
+                </div>
+                {teamRequests.incoming
+                  .filter((r) => r.status === 'pending')
+                  .map((r) => {
+                    const tgLink = r.telegram_username
+                      ? `https://t.me/${r.telegram_username}`
+                      : r.telegram_id
+                      ? `tg://user?id=${r.telegram_id}`
+                      : null;
+                    return (
+                      <div
+                        key={r.id}
+                        className="rounded-xl border border-white/10 bg-black/30 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                      >
+                        <div>
+                          <div className="font-semibold text-white">{r.full_name}</div>
+                          <div className="text-slate-400 font-mono">{r.phone}</div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {tgLink && (
+                            <a
+                              href={tgLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-lg bg-sky-500/20 px-2.5 py-1.5 text-sky-300 hover:bg-sky-500/30"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" /> Telegram
+                            </a>
+                          )}
+                          <button
+                            onClick={() => handleAcceptTeamRequest(r.id)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 font-bold text-slate-950 hover:bg-emerald-400"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Qabul qilish
+                          </button>
+                          <button
+                            onClick={() => handleRejectTeamRequest(r.id)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-3 py-1.5 font-semibold text-rose-300 hover:bg-rose-500/30"
+                          >
+                            <XCircle className="w-3.5 h-3.5" /> Rad etish
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+
+            {/* Outgoing Requests (Matched partners I can message on Telegram) */}
+            {teamRequests.outgoing.length > 0 && (
+              <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 space-y-2.5">
+                <div className="text-xs font-semibold text-slate-400">
+                  Yuborilgan so‘rovlar
+                </div>
+                {teamRequests.outgoing.map((r) => {
+                  const tgLink = r.telegram_username
+                    ? `https://t.me/${r.telegram_username}`
+                    : r.telegram_id
+                    ? `tg://user?id=${r.telegram_id}`
+                    : null;
+                  return (
+                    <div
+                      key={r.id}
+                      className="rounded-xl border border-white/5 bg-black/25 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                    >
+                      <div>
+                        <div className="font-semibold text-white">
+                          {r.full_name}{' '}
+                          <span className="text-slate-400 font-normal">({r.direct_count}/3)</span>
+                        </div>
+                        <div className="text-slate-400">
+                          Holat:{' '}
+                          {r.status === 'accepted'
+                            ? 'Qabul qilindi'
+                            : r.status === 'rejected'
+                            ? 'Rad etildi'
+                            : 'Kutilmoqda'}
+                        </div>
+                      </div>
+                      {tgLink && r.status === 'pending' && (
+                        <a
+                          href={tgLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500/20 px-3 py-1.5 font-semibold text-sky-300 hover:bg-sky-500/30 self-start sm:self-auto"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" /> Telegramda yozish
+                        </a>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <MatrixTree nodes={matrix.nodes} depthCounts={matrix.depthCounts} />
+          </div>
         )}
 
         {tab === 'payouts' && (

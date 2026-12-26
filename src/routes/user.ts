@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { pool } from '../db/pool';
+import { pool, withTransaction } from '../db/pool';
 import { AuthedRequest, requireUser } from '../middleware/auth';
 import {
   LEVEL_SPECS,
@@ -11,6 +11,7 @@ import {
   get_curator_for_level,
 } from '../services/mlm';
 import { config } from '../config';
+import { notifyTelegramUser } from '../bot/telegramBot';
 
 const router = Router();
 
@@ -176,6 +177,241 @@ router.post('/orders', async (req: AuthedRequest, res) => {
     res.status(201).json(result);
   } catch (err: any) {
     res.status(400).json({ error: err.message || 'Buyurtma yaratib bo‘lmadi.' });
+  }
+});
+
+/**
+ * List incoming & outgoing team join requests ("Yangi jamoa topish")
+ */
+router.get('/team-requests', async (req: AuthedRequest, res) => {
+  try {
+    const userId = req.auth!.userId!;
+    const [incoming, outgoing] = await Promise.all([
+      pool.query(
+        `SELECT r.*, u.full_name, u.phone, u.referral_code, u.telegram_username, u.telegram_id, u.current_level
+         FROM team_join_requests r
+         JOIN users u ON u.id = r.requester_id
+         WHERE r.target_id = $1
+         ORDER BY r.created_at DESC
+         LIMIT 30`,
+        [userId]
+      ),
+      pool.query(
+        `SELECT r.*, u.full_name, u.phone, u.referral_code, u.telegram_username, u.telegram_id, u.direct_count, u.current_level
+         FROM team_join_requests r
+         JOIN users u ON u.id = r.target_id
+         WHERE r.requester_id = $1
+         ORDER BY r.created_at DESC
+         LIMIT 30`,
+        [userId]
+      ),
+    ]);
+
+    res.json({
+      incoming: incoming.rows,
+      outgoing: outgoing.rows,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * Find a member who needs a partner (direct_count < 3, prioritizing 2/3)
+ * and send them a join request via website + Telegram bot.
+ */
+router.post('/team-requests/find', async (req: AuthedRequest, res) => {
+  try {
+    const userId = req.auth!.userId!;
+
+    const meRes = await pool.query<UserRow>('SELECT * FROM users WHERE id = $1', [userId]);
+    const me = meRes.rows[0];
+    if (!me) {
+      res.status(404).json({ error: 'Foydalanuvchi topilmadi.' });
+      return;
+    }
+
+    // Find best candidate with open slots (< 3), prioritizing those who have 2/3 (need 3rd)
+    // Exclude self, current curator, blocked users, and already-pending targets
+    const candidateRes = await pool.query<UserRow>(
+      `SELECT u.*
+       FROM users u
+       WHERE u.id <> $1
+         AND u.is_blocked = FALSE
+         AND u.direct_count < $2
+         AND ($3::bigint IS NULL OR u.id <> $3)
+         AND NOT EXISTS (
+           SELECT 1 FROM team_join_requests r
+           WHERE r.requester_id = $1 AND r.target_id = u.id AND r.status = 'pending'
+         )
+       ORDER BY u.direct_count DESC, u.current_level DESC, u.id ASC
+       LIMIT 1`,
+      [userId, MATRIX_WIDTH, me.curator_id]
+    );
+
+    if (candidateRes.rows.length === 0) {
+      res.status(404).json({
+        error: "Hozircha bo'sh joyi bor mos jamoa topilmadi. Keyinroq urinib ko'ring.",
+      });
+      return;
+    }
+
+    const target = candidateRes.rows[0];
+
+    const insertRes = await pool.query(
+      `INSERT INTO team_join_requests (requester_id, target_id, status)
+       VALUES ($1, $2, 'pending')
+       RETURNING *`,
+      [userId, target.id]
+    );
+
+    const requesterTgLink = me.telegram_username
+      ? `https://t.me/${me.telegram_username}`
+      : me.telegram_id
+      ? `tg://user?id=${me.telegram_id}`
+      : '';
+
+    if (target.telegram_id) {
+      await notifyTelegramUser(
+        target.telegram_id,
+        `🤝 Yangi jamoa so'rovi!\n\n` +
+          `${me.full_name} (${me.phone}) sizning jamoangizga qo'shilish uchun so'rov yubordi.\n` +
+          (requesterTgLink ? `💬 Telegram: ${requesterTgLink}\n\n` : '\n') +
+          `Suhbatlashib, to'lovdan so'ng saytdagi «Jamoam» bo'limida «Qabul qilish» tugmasini bosing.`
+      );
+    }
+
+    const targetTgLink = target.telegram_username
+      ? `https://t.me/${target.telegram_username}`
+      : target.telegram_id
+      ? `tg://user?id=${target.telegram_id}`
+      : null;
+
+    res.status(201).json({
+      request: insertRes.rows[0],
+      target: {
+        id: target.id,
+        full_name: target.full_name,
+        referral_code: target.referral_code,
+        direct_count: target.direct_count,
+        telegram_link: targetTgLink,
+      },
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * Target accepts an incoming join request -> moves requester under target's 1st line
+ */
+router.post('/team-requests/:id/accept', async (req: AuthedRequest, res) => {
+  try {
+    const userId = req.auth!.userId!;
+    const reqId = req.params.id;
+
+    const result = await withTransaction(async (client) => {
+      const reqRes = await client.query(
+        'SELECT * FROM team_join_requests WHERE id = $1 AND target_id = $2 FOR UPDATE',
+        [reqId, userId]
+      );
+      if (reqRes.rows.length === 0) {
+        throw new Error("So'rov topilmadi.");
+      }
+      const joinReq = reqRes.rows[0];
+      if (joinReq.status !== 'pending') {
+        throw new Error("Bu so'rov allaqachon ko'rib chiqilgan.");
+      }
+
+      const targetRes = await client.query<UserRow>(
+        'SELECT * FROM users WHERE id = $1 FOR UPDATE',
+        [userId]
+      );
+      const target = targetRes.rows[0];
+      if (target.direct_count >= MATRIX_WIDTH) {
+        throw new Error("Sizning 1-qatoringizdagi 3 ta joy allaqachon to'lgan.");
+      }
+
+      const requesterRes = await client.query<UserRow>(
+        'SELECT * FROM users WHERE id = $1 FOR UPDATE',
+        [joinReq.requester_id]
+      );
+      const requester = requesterRes.rows[0];
+
+      // Prevent cycle: ensure target is not a descendant of requester
+      const cycleCheck = await client.query(
+        `WITH RECURSIVE tree AS (
+          SELECT id FROM users WHERE id = $1
+          UNION ALL
+          SELECT u.id FROM users u INNER JOIN tree t ON u.curator_id = t.id
+        )
+        SELECT 1 FROM tree WHERE id = $2 LIMIT 1`,
+        [requester.id, target.id]
+      );
+      if (cycleCheck.rows.length > 0) {
+        throw new Error("O'z pastki hamkoringiz ostiga o'tib bo'lmaydi.");
+      }
+
+      if (requester.curator_id && requester.curator_id !== target.id) {
+        await client.query(
+          'UPDATE users SET direct_count = GREATEST(0, direct_count - 1), updated_at = NOW() WHERE id = $1',
+          [requester.curator_id]
+        );
+      }
+
+      if (requester.curator_id !== target.id) {
+        await client.query(
+          'UPDATE users SET curator_id = $2, updated_at = NOW() WHERE id = $1',
+          [requester.id, target.id]
+        );
+        await client.query(
+          'UPDATE users SET direct_count = direct_count + 1, updated_at = NOW() WHERE id = $1',
+          [target.id]
+        );
+      }
+
+      await client.query(
+        `UPDATE team_join_requests SET status = 'accepted', resolved_at = NOW() WHERE id = $1`,
+        [reqId]
+      );
+
+      return { requester, target };
+    });
+
+    if (result.requester.telegram_id) {
+      await notifyTelegramUser(
+        result.requester.telegram_id,
+        `✅ Tabriklaymiz! ${result.target.full_name} sizning jamoaga qo'shilish so'rovingizni qabul qildi.`
+      );
+    }
+
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+/**
+ * Target rejects an incoming join request
+ */
+router.post('/team-requests/:id/reject', async (req: AuthedRequest, res) => {
+  try {
+    const userId = req.auth!.userId!;
+    const reqId = req.params.id;
+    const { rows } = await pool.query(
+      `UPDATE team_join_requests
+       SET status = 'rejected', resolved_at = NOW()
+       WHERE id = $1 AND target_id = $2 AND status = 'pending'
+       RETURNING *`,
+      [reqId, userId]
+    );
+    if (rows.length === 0) {
+      res.status(404).json({ error: "Kutilayotgan so'rov topilmadi." });
+      return;
+    }
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
   }
 });
 
