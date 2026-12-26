@@ -157,7 +157,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-5 py-7 space-y-6">
+      <main className="max-w-5xl mx-auto px-4 sm:px-5 py-5 sm:py-7 space-y-5 sm:space-y-6">
         {error && (
           <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-xs text-rose-300">
             {error}
@@ -190,12 +190,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
 
         {/* Invite + Payout Card Row */}
         <div className="grid md:grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 flex items-center justify-between gap-3">
+          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-xs text-slate-400">Taklif kodingiz ({user.direct_count}/3)</div>
               <div className="font-mono font-bold text-white text-sm mt-0.5">{user.referral_code}</div>
             </div>
-            <div className="flex gap-2 shrink-0">
+            <div className="flex flex-wrap gap-2 shrink-0">
               {inviteLinks.telegram && (
                 <button
                   onClick={() => copyText(inviteLinks.telegram, 'tg')}
@@ -217,34 +217,38 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
 
           <form
             onSubmit={handleSaveCard}
-            className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 flex items-center gap-2"
+            className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 flex flex-col sm:flex-row sm:items-center gap-2"
           >
-            <CreditCard className="w-4 h-4 text-emerald-400 shrink-0" />
-            <input
-              type="text"
-              value={cardNumber}
-              onChange={(e) => setCardNumber(e.target.value)}
-              placeholder="Kartangiz: 8600 ...."
-              className="flex-1 min-w-0 rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-xs text-white font-mono focus:border-emerald-500 focus:outline-none"
-            />
-            <input
-              type="text"
-              value={cardHolder}
-              onChange={(e) => setCardHolder(e.target.value)}
-              placeholder="Ism"
-              className="w-24 rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 shrink-0"
-            >
-              {cardSaved ? '✓' : 'Saqlash'}
-            </button>
+            <div className="flex items-center gap-2 flex-1 min-w-0">
+              <CreditCard className="w-4 h-4 text-emerald-400 shrink-0" />
+              <input
+                type="text"
+                value={cardNumber}
+                onChange={(e) => setCardNumber(e.target.value)}
+                placeholder="Kartangiz: 8600 ...."
+                className="flex-1 min-w-0 rounded-lg border border-white/10 bg-black/30 px-2.5 py-2 text-xs text-white font-mono focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={cardHolder}
+                onChange={(e) => setCardHolder(e.target.value)}
+                placeholder="Karta egasi"
+                className="flex-1 sm:w-28 min-w-0 rounded-lg border border-white/10 bg-black/30 px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 shrink-0"
+              >
+                {cardSaved ? '✓' : 'Saqlash'}
+              </button>
+            </div>
           </form>
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1.5 border-b border-white/5 pb-2">
+        <div className="flex gap-1.5 border-b border-white/5 pb-2 overflow-x-auto">
           {[
             { id: 'levels', label: 'Darajalar' },
             { id: 'matrix', label: 'Matritsa (3×5)' },

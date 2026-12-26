@@ -292,7 +292,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
         )}
 
         {/* Tabs */}
-        <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-2">
+        <div className="flex gap-2 border-b border-slate-800 pb-2 overflow-x-auto whitespace-nowrap">
           {[
             { id: 'orders', label: 'To‘lov buyurtmalari' },
             { id: 'users', label: 'Ishtirokchilar' },
@@ -402,7 +402,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
             </div>
 
             <div className="rounded-2xl border border-slate-800 bg-slate-900/70 overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[640px] text-left text-xs">
                 <thead className="border-b border-slate-800 text-slate-400">
                   <tr>
                     <th className="p-3.5">A'zo</th>
@@ -474,7 +474,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
         {/* Transactions Tab */}
         {tab === 'transactions' && (
           <div className="rounded-2xl border border-slate-800 bg-slate-900/70 overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[540px] text-left text-xs">
               <thead className="border-b border-slate-800 text-slate-400">
                 <tr>
                   <th className="p-3.5">Kimdan</th>

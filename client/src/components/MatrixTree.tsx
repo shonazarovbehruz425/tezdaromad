@@ -25,7 +25,7 @@ const TreeBranch: React.FC<{
   const children = childrenMap.get(node.id) || [];
 
   return (
-    <div className="ml-3 sm:ml-5 border-l border-slate-800 pl-3 sm:pl-4 my-2">
+    <div className="ml-2 sm:ml-5 border-l border-slate-800 pl-2.5 sm:pl-4 my-2">
       <div
         onClick={() => children.length > 0 && setExpanded(!expanded)}
         className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition ${

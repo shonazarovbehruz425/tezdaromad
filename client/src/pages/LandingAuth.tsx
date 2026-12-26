@@ -133,9 +133,9 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-5 py-12 grid lg:grid-cols-12 gap-10 items-center">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-5 py-6 sm:py-12 grid lg:grid-cols-12 gap-6 lg:gap-10 items-center">
         {/* Left: Clean Summary */}
-        <div className="lg:col-span-6 space-y-6">
+        <div className="lg:col-span-6 space-y-5 order-last lg:order-first">
           <div className="space-y-3">
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
               3×5 Matritsali tizim
@@ -166,8 +166,8 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({
         </div>
 
         {/* Right: Auth Box */}
-        <div className="lg:col-span-6">
-          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-6 sm:p-7 space-y-5 shadow-2xl">
+        <div className="lg:col-span-6 order-first lg:order-last">
+          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-5 sm:p-7 space-y-5 shadow-2xl">
             <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/40">
               <button
                 type="button"
@@ -219,7 +219,7 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({
                       }}
                       placeholder="ADMIN01"
                       required
-                      className="flex-1 rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none uppercase font-mono"
+                      className="flex-1 min-w-0 rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none uppercase font-mono"
                     />
                     <button
                       type="button"
