@@ -212,7 +212,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
               <h1 className="font-bold text-white flex items-center gap-1.5">
                 <Shield className="w-4 h-4 text-amber-400" /> Boshqaruv Paneli
               </h1>
-              <p className="text-xs text-slate-400">3×5 Matrix MLM Admin</p>
+              <p className="text-xs text-slate-400">TezVaHalolDaromad Admin</p>
             </div>
           </div>
 

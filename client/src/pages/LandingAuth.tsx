@@ -121,7 +121,7 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({
             <div className="w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs flex items-center justify-center">
               3×5
             </div>
-            <span className="font-bold tracking-tight text-white">TezDaromad</span>
+            <span className="font-bold tracking-tight text-white">TezVaHalolDaromad</span>
           </div>
 
           <button

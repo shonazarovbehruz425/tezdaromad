@@ -1,4 +1,4 @@
-# Matrix 3×5 MLM Platforma
+# TezVaHalolDaromad — 3×5 Matrix Platforma
 
 Telegram bot orqali ro‘yxatdan o‘tish, **Neon.tech PostgreSQL** ma'lumotlar bazasi, **Admin Panel** va **Railway.app** ga bir zumda deploy qilish uchun tayyor **3×5 Matritsali MLM** tizimi.
 

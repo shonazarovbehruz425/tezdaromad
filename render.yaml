@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: tezdaromad-mlm
+    name: tezvahaloldaromad
     runtime: node
     plan: free
     buildCommand: npm install && npm run build
