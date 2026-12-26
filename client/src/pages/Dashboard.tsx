@@ -138,9 +138,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       <header className="border-b border-white/5 bg-[#090d16]/90 sticky top-0 z-20 backdrop-blur">
         <div className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs flex items-center justify-center">
-              TH
-            </div>
+            <img src="/logo.svg" alt="TezVaHalolDaromad" className="w-9 h-9 rounded-xl shadow-md" />
             <div>
               <div className="font-bold text-white text-sm">{user.full_name}</div>
               <div className="text-[11px] text-slate-400 font-mono">
