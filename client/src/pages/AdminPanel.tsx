@@ -10,6 +10,7 @@ import {
   Network,
   Ban,
   Unlock,
+  Trash2,
   Settings,
   LogOut,
 } from 'lucide-react';
@@ -122,6 +123,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
         method: 'PATCH',
         tokenType: 'admin',
         body: JSON.stringify({ is_blocked: !user.is_blocked }),
+      });
+      await loadAll();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleDeleteUser = async (user: any) => {
+    if (!window.confirm(`${user.full_name} (${user.referral_code}) ni o'chirmoqchimisiz?`)) {
+      return;
+    }
+    try {
+      await apiRequest(`/api/admin/users/${user.id}`, {
+        method: 'DELETE',
+        tokenType: 'admin',
       });
       await loadAll();
     } catch (err: any) {
@@ -436,24 +452,32 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
                           <Network className="w-3.5 h-3.5" /> Daraxt
                         </button>
                         {!u.is_root_admin && (
-                          <button
-                            onClick={() => handleToggleBlock(u)}
-                            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 ${
-                              u.is_blocked
-                                ? 'bg-emerald-500/20 text-emerald-300'
-                                : 'bg-rose-500/20 text-rose-300'
-                            }`}
-                          >
-                            {u.is_blocked ? (
-                              <>
-                                <Unlock className="w-3.5 h-3.5" /> Ochish
-                              </>
-                            ) : (
-                              <>
-                                <Ban className="w-3.5 h-3.5" /> Bloklash
-                              </>
-                            )}
-                          </button>
+                          <>
+                            <button
+                              onClick={() => handleToggleBlock(u)}
+                              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 ${
+                                u.is_blocked
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : 'bg-amber-500/20 text-amber-300'
+                              }`}
+                            >
+                              {u.is_blocked ? (
+                                <>
+                                  <Unlock className="w-3.5 h-3.5" /> Ochish
+                                </>
+                              ) : (
+                                <>
+                                  <Ban className="w-3.5 h-3.5" /> Bloklash
+                                </>
+                              )}
+                            </button>
+                            <button
+                              onClick={() => handleDeleteUser(u)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-2.5 py-1 text-rose-300 hover:bg-rose-500/30"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" /> O'chirish
+                            </button>
+                          </>
                         )}
                       </td>
                     </tr>

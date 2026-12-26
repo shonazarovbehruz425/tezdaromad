@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { pool } from '../db/pool';
+import { pool, withTransaction } from '../db/pool';
 import { config } from '../config';
 import { requireAdmin, signAdminToken } from '../middleware/auth';
 import { createRateLimiter } from '../middleware/rateLimit';
@@ -139,6 +139,69 @@ router.patch('/users/:id/block', async (req, res) => {
     res.json({ user: rows[0] });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * Delete a user (only if they have no downline partners; updates curator direct_count)
+ */
+router.delete('/users/:id', async (req, res) => {
+  try {
+    const id = req.params.id;
+    await withTransaction(async (client) => {
+      const userRes = await client.query<{
+        id: string;
+        curator_id: string | null;
+        is_root_admin: boolean;
+      }>('SELECT id, curator_id, is_root_admin FROM users WHERE id = $1 FOR UPDATE', [id]);
+
+      if (userRes.rows.length === 0) {
+        throw new Error('Foydalanuvchi topilmadi.');
+      }
+      const target = userRes.rows[0];
+      if (target.is_root_admin) {
+        throw new Error("Bosh adminni o'chirib bo'lmaydi.");
+      }
+
+      const childRes = await client.query<{ count: string }>(
+        'SELECT COUNT(*)::text AS count FROM users WHERE curator_id = $1',
+        [id]
+      );
+      if (parseInt(childRes.rows[0].count, 10) > 0) {
+        throw new Error(
+          "Bu foydalanuvchining ostida hamkorlar bor. Avval pastki hamkorlarni o'chiring."
+        );
+      }
+
+      const adminRes = await client.query<{ id: string }>(
+        'SELECT id FROM users WHERE is_root_admin = TRUE ORDER BY id ASC LIMIT 1'
+      );
+      const rootAdminId = adminRes.rows[0]?.id;
+
+      if (rootAdminId) {
+        await client.query(
+          'UPDATE level_orders SET recipient_id = $2 WHERE recipient_id = $1',
+          [id, rootAdminId]
+        );
+        await client.query(
+          'UPDATE transactions SET to_user_id = $2 WHERE to_user_id = $1',
+          [id, rootAdminId]
+        );
+      }
+
+      await client.query('DELETE FROM users WHERE id = $1', [id]);
+
+      if (target.curator_id) {
+        await client.query(
+          'UPDATE users SET direct_count = GREATEST(0, direct_count - 1), updated_at = NOW() WHERE id = $1',
+          [target.curator_id]
+        );
+      }
+    });
+
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
   }
 });
 
