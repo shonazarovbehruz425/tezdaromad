@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { apiRequest, formatUzs } from '../lib/api';
 import { MatrixNode, MatrixTree } from '../components/MatrixTree';
+import { VisualOrgTree } from '../components/VisualOrgTree';
 
 interface AdminPanelProps {
   onBack: () => void;
@@ -28,7 +29,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
 
-  const [tab, setTab] = useState<'orders' | 'users' | 'transactions' | 'settings'>('orders');
+  const [tab, setTab] = useState<'orders' | 'users' | 'tree' | 'transactions' | 'settings'>('orders');
+  const [fullTreeNodes, setFullTreeNodes] = useState<MatrixNode[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [orderFilter, setOrderFilter] = useState<'pending' | 'approved' | 'rejected'>('pending');
@@ -49,18 +51,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
   const loadAll = useCallback(async () => {
     if (!adminToken) return;
     try {
-      const [st, ord, usr, tx, cfg] = await Promise.all([
+      const [st, ord, usr, tx, cfg, treeRes] = await Promise.all([
         apiRequest('/api/admin/stats', { tokenType: 'admin' }),
         apiRequest(`/api/admin/orders?status=${orderFilter}`, { tokenType: 'admin' }),
         apiRequest(`/api/admin/users?q=${encodeURIComponent(searchQ)}`, { tokenType: 'admin' }),
         apiRequest('/api/admin/transactions', { tokenType: 'admin' }),
         apiRequest('/api/admin/settings', { tokenType: 'admin' }),
+        apiRequest('/api/admin/matrix/full', { tokenType: 'admin' }),
       ]);
       setStats(st);
       setOrders(ord.orders);
       setUsers(usr.users);
       setTransactions(tx.transactions);
       setSettings(cfg.settings);
+      setFullTreeNodes(treeRes.nodes || []);
       setError('');
     } catch (err: any) {
       setError(err.message);
@@ -305,6 +309,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
           {[
             { id: 'orders', label: 'To‘lov buyurtmalari' },
             { id: 'users', label: 'Ishtirokchilar' },
+            { id: 'tree', label: 'To‘liq daraxt' },
             { id: 'transactions', label: 'Tranzaksiyalar' },
             { id: 'settings', label: 'Sozlamalar' },
           ].map((t) => (
@@ -487,6 +492,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
             </div>
           </div>
         )}
+
+        {/* Full Visual Tree Tab */}
+        {tab === 'tree' && <VisualOrgTree nodes={fullTreeNodes} />}
 
         {/* Transactions Tab */}
         {tab === 'transactions' && (

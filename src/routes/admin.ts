@@ -206,6 +206,25 @@ router.delete('/users/:id', async (req, res) => {
 });
 
 /**
+ * Full organization visual tree starting from Root Admin
+ */
+router.get('/matrix/full', async (_req, res) => {
+  try {
+    const adminRes = await pool.query<{ id: string }>(
+      'SELECT id FROM users WHERE is_root_admin = TRUE ORDER BY id ASC LIMIT 1'
+    );
+    if (adminRes.rows.length === 0) {
+      res.json({ nodes: [], depthCounts: {}, totalTeam: 0 });
+      return;
+    }
+    const subtree = await getMatrixSubtree(adminRes.rows[0].id, 15);
+    res.json(subtree);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
  * Inspect any user's 3x5 matrix tree
  */
 router.get('/users/:id/matrix', async (req, res) => {
