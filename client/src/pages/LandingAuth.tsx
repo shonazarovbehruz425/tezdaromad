@@ -111,7 +111,8 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#090d16] text-slate-100 flex flex-col relative overflow-hidden">
+      <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[360px] rounded-full bg-emerald-500/10 blur-[120px]" />
       <header className="border-b border-white/5">
         <div className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -123,7 +124,7 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-5 py-6 sm:py-12 grid lg:grid-cols-12 gap-6 lg:gap-10 items-center">
         {/* Left: Clean Summary */}
-        <div className="lg:col-span-6 space-y-5 order-last lg:order-first">
+        <div className="lg:col-span-6 space-y-5 order-last lg:order-first animate-fade-up">
           <div className="space-y-3">
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
               TezVaHalolDaromad
@@ -137,7 +138,7 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({
             {LEVELS.map((l) => (
               <div
                 key={l.level}
-                className="px-4 py-3 flex items-center justify-between text-sm"
+                className="px-4 py-3 flex items-center justify-between text-sm hover:bg-white/[0.03] transition"
               >
                 <div className="flex items-center gap-3">
                   <span className="w-6 h-6 rounded-md bg-white/5 text-xs font-bold text-slate-300 flex items-center justify-center">
@@ -154,8 +155,8 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({
         </div>
 
         {/* Right: Auth Box */}
-        <div className="lg:col-span-6 order-first lg:order-last">
-          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-5 sm:p-7 space-y-5 shadow-2xl">
+        <div className="lg:col-span-6 order-first lg:order-last animate-fade-up">
+          <div className="rounded-2xl border border-white/10 bg-[#0f1623]/95 backdrop-blur p-5 sm:p-7 space-y-5 shadow-2xl">
             <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/40">
               <button
                 type="button"

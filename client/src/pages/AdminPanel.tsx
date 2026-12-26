@@ -593,7 +593,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
       {/* Matrix Inspector Modal */}
       {inspectMatrix && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="max-w-4xl w-full rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="max-w-4xl w-full rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-4 max-h-[90vh] overflow-y-auto animate-scale-in">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-white">

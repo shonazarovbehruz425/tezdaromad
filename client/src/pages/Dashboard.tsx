@@ -216,22 +216,22 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         )}
 
         {/* 4 Clean KPIs */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 animate-fade-up">
+          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 hover:border-emerald-500/30 hover:-translate-y-0.5 transition">
             <div className="text-xs text-slate-400">Daraja</div>
             <div className="mt-1.5 text-2xl font-extrabold text-white">{user.current_level} / 5</div>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 hover:border-emerald-500/30 hover:-translate-y-0.5 transition">
             <div className="text-xs text-slate-400">1-qator</div>
             <div className="mt-1.5 text-2xl font-extrabold text-white">{user.direct_count} / 3</div>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 hover:border-emerald-500/30 hover:-translate-y-0.5 transition">
             <div className="text-xs text-slate-400">Jamoa</div>
             <div className="mt-1.5 text-2xl font-extrabold text-white">
               {matrixSummary.totalTeam} <span className="text-xs font-normal text-slate-500">/ 363</span>
             </div>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 hover:border-emerald-500/30 hover:-translate-y-0.5 transition">
             <div className="text-xs text-slate-400">Daromad</div>
             <div className="mt-1.5 text-xl font-extrabold text-emerald-400 tabular-nums">
               {formatUzs(user.total_earned)}
@@ -323,7 +323,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         </div>
 
         {tab === 'levels' && (
-          <div className="space-y-5">
+          <div key="levels" className="space-y-5 animate-fade-up">
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {levelTargets.map((item: any) => {
                 const isOwned = user.current_level >= item.level;
@@ -402,7 +402,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         )}
 
         {tab === 'matrix' && matrix && (
-          <div className="space-y-5">
+          <div key="matrix" className="space-y-5 animate-fade-up">
             {/* Find New Team Action Bar */}
             <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -527,7 +527,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         )}
 
         {tab === 'payouts' && (
-          <div className="grid lg:grid-cols-2 gap-4">
+          <div key="payouts" className="grid lg:grid-cols-2 gap-4 animate-fade-up">
             <div className="rounded-2xl border border-white/10 bg-[#0f1623] p-4 space-y-2.5">
               <div className="text-xs font-semibold text-slate-400">Buyurtmalar</div>
               {orders.length === 0 ? (
@@ -593,7 +593,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       {/* Level Purchase Modal */}
       {buyLevel && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-sm w-full rounded-2xl border border-white/10 bg-[#0f1623] p-6 space-y-4">
+          <div className="max-w-sm w-full rounded-2xl border border-white/10 bg-[#0f1623] p-6 space-y-4 animate-scale-in">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-white">{buyLevel.level}-daraja to‘lovi</h3>
               <span className="font-bold text-emerald-400 text-sm">
