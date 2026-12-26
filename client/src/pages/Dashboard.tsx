@@ -196,15 +196,18 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
               <div className="font-mono font-bold text-white text-sm mt-0.5">{user.referral_code}</div>
             </div>
             <div className="flex flex-wrap gap-2 shrink-0">
-              {inviteLinks.telegram && (
-                <button
-                  onClick={() => copyText(inviteLinks.telegram, 'tg')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 transition"
-                >
-                  {copied === 'tg' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  Bot havola
-                </button>
-              )}
+              <button
+                onClick={() =>
+                  copyText(
+                    `${window.location.origin}/?ref=${user.referral_code}`,
+                    'web'
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 transition"
+              >
+                {copied === 'web' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                Taklif havola
+              </button>
               <button
                 onClick={() => copyText(user.referral_code, 'code')}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10 transition"

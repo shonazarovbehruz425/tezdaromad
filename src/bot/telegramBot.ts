@@ -83,9 +83,9 @@ export async function startTelegramBot(): Promise<Bot | null> {
 
     // If already registered and came with /start or referral link
     if (existingUser) {
-      const inviteLink = config.telegramBotUsername
-        ? `https://t.me/${config.telegramBotUsername}?start=${existingUser.referral_code}`
-        : existingUser.referral_code;
+      const inviteLink = config.appUrl
+        ? `${config.appUrl}/?ref=${existingUser.referral_code}`
+        : `/?ref=${existingUser.referral_code}`;
       await ctx.reply(
         `👋 Xush kelibsiz, ${existingUser.full_name}!\n\n` +
           `📊 Darajangiz: ${existingUser.current_level}-daraja\n` +
@@ -229,9 +229,9 @@ export async function startTelegramBot(): Promise<Bot | null> {
         );
       }
 
-      const inviteLink = config.telegramBotUsername
-        ? `https://t.me/${config.telegramBotUsername}?start=${user.referral_code}`
-        : user.referral_code;
+      const inviteLink = config.appUrl
+        ? `${config.appUrl}/?ref=${user.referral_code}`
+        : `/?ref=${user.referral_code}`;
 
       await ctx.reply(
         `🎉 Tabriklaymiz, ${user.full_name}! Siz muvaffaqiyatli ro'yxatdan o'tdingiz!\n\n` +
