@@ -138,10 +138,10 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({
         <div className="lg:col-span-6 space-y-5 order-last lg:order-first">
           <div className="space-y-3">
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
-              3×5 Matritsali tizim
+              TezVaHalolDaromad
             </h1>
             <p className="text-sm text-slate-400">
-              1-qator — maksimal 3 hamkor. 5 pog‘ona chuqurlik (3 → 9 → 27 → 81 → 243).
+              5 pog‘onali hamkorlik darajalari
             </p>
           </div>
 
