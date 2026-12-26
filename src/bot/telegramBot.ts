@@ -103,7 +103,7 @@ export async function startTelegramBot(): Promise<Bot | null> {
     if (!payload) {
       await ctx.reply(
         "⛔ Shunchaki /start bosish orqali ro'yxatdan o'tish mumkin emas!\n\n" +
-          "Matritsali MLM tizimiga faqat mavjud a'zoning taklif havolasi (referal kodi) orqali qo'shilishingiz mumkin."
+          "TezVaHalolDaromad platformasiga faqat mavjud a'zoning taklif havolasi orqali qo'shilishingiz mumkin."
       );
       return;
     }

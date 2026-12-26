@@ -139,7 +139,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         <div className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs flex items-center justify-center">
-              3×5
+              TH
             </div>
             <div>
               <div className="font-bold text-white text-sm">{user.full_name}</div>
@@ -251,7 +251,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         <div className="flex gap-1.5 border-b border-white/5 pb-2 overflow-x-auto">
           {[
             { id: 'levels', label: 'Darajalar' },
-            { id: 'matrix', label: 'Matritsa (3×5)' },
+            { id: 'matrix', label: 'Jamoam' },
             { id: 'payouts', label: 'Tarix' },
           ].map((t) => (
             <button

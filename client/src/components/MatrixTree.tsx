@@ -135,7 +135,7 @@ export const MatrixTree: React.FC<MatrixTreeProps> = ({ nodes, depthCounts }) =>
         </div>
       ) : (
         <div className="text-center py-8 text-slate-400 text-sm">
-          Matritsa ma'lumotlari topilmadi.
+          Jamoa ma'lumotlari topilmadi.
         </div>
       )}
     </div>

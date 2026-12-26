@@ -119,7 +119,7 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({
         <div className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs flex items-center justify-center">
-              3×5
+              TH
             </div>
             <span className="font-bold tracking-tight text-white">TezVaHalolDaromad</span>
           </div>

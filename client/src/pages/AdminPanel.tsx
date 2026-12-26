@@ -572,7 +572,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-white">
-                  {inspectMatrix.user.full_name} ({inspectMatrix.user.referral_code}) — 3×5 Matritsa
+                  {inspectMatrix.user.full_name} ({inspectMatrix.user.referral_code}) — Jamoa daraxti
                 </h3>
               </div>
               <button
